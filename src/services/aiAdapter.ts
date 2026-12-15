@@ -21,7 +21,7 @@ export const DEFAULT_AI_SETTINGS: AiSettings = {
   mode: 'local',
   ollamaUrl: 'http://127.0.0.1:11434',
   ollamaModel: 'llama3.2',
-  proxyUrl: 'http://127.0.0.1:8787',
+  proxyUrl: '',
 };
 
 export function loadAiSettings(): AiSettings {
@@ -29,11 +29,20 @@ export function loadAiSettings(): AiSettings {
     const raw = window.localStorage.getItem(AI_SETTINGS_STORAGE_KEY);
     if (!raw) return DEFAULT_AI_SETTINGS;
     const parsed = JSON.parse(raw) as Partial<AiSettings>;
+    const savedProxy = parsed.proxyUrl ?? DEFAULT_AI_SETTINGS.proxyUrl;
+    // Avoid stale localhost proxy URLs when deployed over HTTPS
+    const normalizedProxy =
+      typeof window !== 'undefined' &&
+      window.location.protocol === 'https:' &&
+      /^http:\/\/(localhost|127\.0\.0\.1)/i.test(savedProxy)
+        ? ''
+        : savedProxy;
+
     return {
       mode: parsed.mode === 'ollama' || parsed.mode === 'proxy' ? parsed.mode : 'local',
       ollamaUrl: parsed.ollamaUrl || DEFAULT_AI_SETTINGS.ollamaUrl,
       ollamaModel: parsed.ollamaModel || DEFAULT_AI_SETTINGS.ollamaModel,
-      proxyUrl: parsed.proxyUrl || DEFAULT_AI_SETTINGS.proxyUrl,
+      proxyUrl: normalizedProxy,
     };
   } catch {
     return DEFAULT_AI_SETTINGS;
@@ -127,20 +136,29 @@ async function planViaProxy(
   settings: AiSettings
 ): Promise<{ plan: Partial<AiQueryPlan>; providerName?: string }> {
   const schemaPayload = buildSchemaOnlyPayload(mappings, rowCount);
-  const res = await fetch(`${settings.proxyUrl.replace(/\/$/, '')}/api/ai/plan`, {
+  const baseUrl = settings.proxyUrl.trim().replace(/\/$/, '');
+  const endpoint = baseUrl ? `${baseUrl}/api/ai/plan` : '/api/ai/plan';
+  const res = await fetch(endpoint, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ question, schema: schemaPayload }),
   });
 
   if (!res.ok) {
-    const errBody = await res.text().catch(() => '');
-    throw new Error(errBody || `Local AI proxy returned HTTP ${res.status}`);
+    let message = `AI backend returned HTTP ${res.status}`;
+    try {
+      const errJson = (await res.json()) as { error?: string };
+      if (errJson?.error) message = errJson.error;
+    } catch {
+      const errBody = await res.text().catch(() => '');
+      if (errBody) message = errBody;
+    }
+    throw new Error(message);
   }
 
   const data = (await res.json()) as { plan?: Partial<AiQueryPlan>; provider?: string };
   if (!data.plan) {
-    throw new Error('Local AI proxy did not return a query plan');
+    throw new Error('AI backend did not return a query plan');
   }
   return { plan: data.plan, providerName: data.provider };
 }

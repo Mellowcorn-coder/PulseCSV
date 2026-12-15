@@ -248,7 +248,7 @@ export function AiAssistantDrawer({
   const modeBadgeLabel: Record<AiProviderMode, string> = {
     local: 'Local Engine',
     ollama: `Ollama (${settings.ollamaModel})`,
-    proxy: 'Local .env Proxy',
+    proxy: 'Cloud / Proxy LLM',
   };
 
   return (
@@ -321,7 +321,7 @@ export function AiAssistantDrawer({
                     <SelectContent>
                       <SelectItem value="local">Local Deterministic Engine (Default)</SelectItem>
                       <SelectItem value="ollama">Ollama (Localhost LLM)</SelectItem>
-                      <SelectItem value="proxy">Optional Local .env Proxy</SelectItem>
+                      <SelectItem value="proxy">Serverless / Local AI Proxy</SelectItem>
                     </SelectContent>
                   </Select>
                 </div>
@@ -350,15 +350,18 @@ export function AiAssistantDrawer({
                 {settings.mode === 'proxy' && (
                   <div className="space-y-2 pt-1">
                     <div className="space-y-1">
-                      <label className="text-[11px] text-muted-foreground">Proxy URL</label>
+                      <label className="text-[11px] text-muted-foreground">
+                        Proxy Endpoint (blank = same-origin /api/ai/plan)
+                      </label>
                       <Input
                         value={settings.proxyUrl}
                         onChange={(e) => updateSettings({ proxyUrl: e.target.value })}
+                        placeholder="/api/ai/plan (same-origin)"
                         className="h-8 text-xs font-mono"
                       />
                     </div>
                     <p className="text-[11px] text-muted-foreground">
-                      Start locally with <code className="font-mono">npm run dev:ai</code> after setting your key in <code className="font-mono">.env</code>.
+                      Uses Vercel Serverless Function (<code className="font-mono">/api/ai/plan</code>) in production, or <code className="font-mono">http://127.0.0.1:8787</code> with local <code className="font-mono">npm run dev:ai</code>.
                     </p>
                   </div>
                 )}

@@ -169,17 +169,15 @@ If you choose to run the optional `server/ai-proxy.mjs` helper (`npm run dev:ai`
 
 ## Deployment
 
-PulseCSV compiles to a pure static Single-Page Application in `dist/`:
+PulseCSV is configured for **Vercel** (Hobby free tier) via `vercel.json`:
+- **Frontend:** Static Vite SPA build (`npm run build` -> `dist/`)
+- **Serverless AI Backend:** `api/ai/plan.js` and `api/health.js` run on Vercel Node.js Functions (Fluid Compute), keeping `GEMINI_API_KEY` / `OPENAI_API_KEY` strictly server-side in Vercel Environment Variables.
 
 ```bash
 npm run build
 ```
 
-Deploy the `dist/` directory to any static hosting provider:
-- **Vercel / Netlify / Cloudflare Pages:** Connect the repository with build command `npm run build` and output directory `dist`.
-- **GitHub Pages:** Set Vite's `base` option in `vite.config.ts` if deploying under a subpath (`/<repo-name>/`), build, and publish `dist/`.
-
-> **Note:** `server/ai-proxy.mjs` is intended for local development only. On a static host, PulseCSV runs fully client-side using the Local Deterministic Engine; if you want cloud LLM planning in a hosted deployment, deploy an equivalent serverless/backend proxy endpoint and point the proxy URL to it.
+Deploy directly by connecting the GitHub repository in Vercel (framework `Vite`, build command `npm run build`, output directory `dist`). Optionally add `GEMINI_API_KEY` or `OPENAI_API_KEY` as a Sensitive/Secret Environment Variable in Vercel Project Settings -> Environment Variables. Without any external key configured, PulseCSV runs fully free using the **Local Deterministic Engine**.
 
 ---
 
